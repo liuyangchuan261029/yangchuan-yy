@@ -20,7 +20,25 @@ def _page():
     pages = [t for t in tabs if t.get("type") == "page"]
     if not pages:
         raise RuntimeError("即梦浏览器没开（9337）")
-    return pages[0]
+    # 开过新窗口的话，选最大的那个页面，别挑到小窗
+    best, best_w = pages[0], 0
+    for t in pages:
+        try:
+            ws = websocket.create_connection(t["webSocketDebuggerUrl"], timeout=5)
+            ws.send(json.dumps({"id": 1, "method": "Runtime.evaluate",
+                                "params": {"expression": "innerWidth", "returnByValue": True}}))
+            w = 0
+            for _ in range(10):
+                msg = json.loads(ws.recv())
+                if msg.get("id") == 1:
+                    w = int((msg.get("result") or {}).get("result", {}).get("value") or 0)
+                    break
+            ws.close()
+        except Exception:
+            w = 0
+        if w > best_w:
+            best, best_w = t, w
+    return best
 
 
 class _C:
@@ -138,6 +156,7 @@ def make(prompt: str, out: str = "", wait: int = 360) -> str:
                 return !e.disabled && r.width > 20 && r.width < 90 && r.height > 20 && r.height < 90;
               });
               if (!send) return null;
+              send.scrollIntoView({block: 'center'});
               const r = send.getBoundingClientRect();
               return {x: Math.round(r.left + r.width/2), y: Math.round(r.top + r.height/2)};
             })()""")
@@ -146,10 +165,30 @@ def make(prompt: str, out: str = "", wait: int = 360) -> str:
             time.sleep(0.6)
         if not btn:
             return "找不到发送按钮"
-        c.cmd("Input.dispatchMouseEvent", {"type": "mouseMoved", "x": btn["x"], "y": btn["y"]})
-        for kind in ("mousePressed", "mouseReleased"):
-            c.cmd("Input.dispatchMouseEvent", {"type": kind, "x": btn["x"], "y": btn["y"],
-                                              "button": "left", "clickCount": 1})
+        c.cmd("Page.bringToFront")
+        time.sleep(0.5)
+
+        def click_send():
+            c.cmd("Input.dispatchMouseEvent", {"type": "mouseMoved", "x": btn["x"], "y": btn["y"]})
+            time.sleep(0.2)
+            for kind in ("mousePressed", "mouseReleased"):
+                c.cmd("Input.dispatchMouseEvent", {"type": kind, "x": btn["x"], "y": btn["y"],
+                                                  "button": "left", "clickCount": 1})
+                time.sleep(0.1)
+
+        click_send()
+        time.sleep(2.5)
+        # 没发出去（提示词还留在框里、也没开始生成）就再点一次
+        still = c.js("""(() => {
+          const ta = [...document.querySelectorAll('textarea')].map(e => e.value || '').join('');
+          const tp = [...document.querySelectorAll('.tiptap')].map(e => e.innerText || '').join('');
+          const busy = /生成中|排队/.test(document.body.innerText);
+          return !busy && (ta + tp).includes(%s);
+        })()""" % json.dumps(p[:6]))
+        if still:
+            time.sleep(0.8)
+            click_send()
+            time.sleep(2.5)
 
         # 等两秒，如果弹"安全确认"，点确认
         time.sleep(2.5)

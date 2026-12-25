@@ -147,11 +147,17 @@ def list_comments(limit: int = 5) -> str:
     if not aweme:
         return "还没记下作品号"
     out = run_tool("work-comments.mjs", ["--aweme", aweme, "--limit", str(limit)], 180)
+    if not out.strip():
+        return "评论读不出来（工具没回话，可能卡住了）"
     try:
         start = out.find("{")
         d = json.loads(out[start:]) if start >= 0 else {}
     except Exception:
         return "评论读不出来"
+    if isinstance(d, dict) and d.get("ok") is False:
+        if d.get("code") == "verify_required" or d.get("state") == "verify":
+            return "抖音弹了验证码，评论读不出来"
+        return "评论读不出来：" + str(d.get("error") or d.get("code") or "")[:50]
     lines = []
     for w in d.get("works") or []:
         for it in (w.get("items") or []):
