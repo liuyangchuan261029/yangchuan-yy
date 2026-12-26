@@ -97,7 +97,7 @@ def check() -> str:
         pass
     try:
         log = (BOT / "yy.log").read_text(encoding="utf-8", errors="ignore").splitlines()[-200:]
-        errs = [l for l in log if "异常" in l or "失败" in l or "Traceback" in l]
+        errs = [l for l in log if any(k in l for k in ("异常", "失败", "Traceback", "会话坏了", "连接断开", "空回复"))]
         lines.append("最近日志：" + (f"{len(errs)} 条不对劲" if errs else "没有错"))
         if errs:
             lines.append("最后一条：" + errs[-1][:60])

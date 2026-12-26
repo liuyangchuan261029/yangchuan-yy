@@ -105,7 +105,7 @@ def draw_like(prompt: str, ref: str = "", size: str = "1024x1024"):
         b64 = base64.b64encode(ref_path.read_bytes()).decode()
         body = {
             "model": "Qwen/Qwen-Image-Edit-2509",
-            "prompt": ("保持同一个人物设定不变（蓝发鲸鱼娘、鲸鱼鳍耳、女仆头饰加呆毛、深蓝裙白围裙上绣小蓝鲸、"
+            "prompt": ("保持同一个人物设定不变（蓝发鲸鱼娘、只有一对鲸鱼鳍耳，不要猫耳、不要多画耳朵、女仆头饰加呆毛、深蓝裙白围裙上绣小蓝鲸、"
                        "身后一条胖鲸尾、白袜蓝鞋），服装与配色不要改。画成二维平涂动画风（clean lineart, flat cel shading, no 3D）。场景：" + str(prompt)[:200]),
             "image": "data:image/jpeg;base64," + b64,
             "image_size": size,

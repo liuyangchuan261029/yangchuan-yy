@@ -186,7 +186,9 @@ def cmd_draw(args: list) -> str:
     _sys.path.insert(0, r"C:\bot")
     import yy_draw
 
-    _ask = " ".join(args)
+    _ask = " ".join(args).strip()
+    if not _ask:
+        _ask = "正面全身站立，双手自然放在身侧，干净浅色背景，微微笑着"
     p = yy_draw.draw_like(_ask, r"C:\bot\self\look\hero.png")
     if not p:
         p = yy_draw.draw(_ask)
@@ -624,9 +626,69 @@ def cmd_selfnote(args: list) -> str:
     return "记下了：" + body[:40]
 
 
+def cmd_townalbum(args: list) -> str:
+    """镇上相册：townalbum 看最近照片；townalbum 取 1 把第 1 张下到 C:/bot/photos 目录"""
+    import json as _j
+    import re as _re
+    import time as _t
+    import urllib.request as _ur
+    from pathlib import Path as _P
+
+    cmd = _P(r"C:\bot\town_start.cmd").read_text(encoding="utf-8", errors="ignore")
+    m = _re.search(r"TOWN_CODE=([^\s\"']+)", cmd)
+    if not m:
+        return "没找到小镇接入码"
+    code = m.group(1)
+
+    def _get(u):
+        req = _ur.Request(u, headers={"Authorization": "Bearer " + code, "User-Agent": "dsh-fishbowl-town"})
+        return _ur.urlopen(req, timeout=60).read()
+
+    data = _j.loads(_get("https://fishbowltown.com/town/api/outside/album?limit=30").decode("utf-8", "ignore"))
+    items = [x for x in (data.get("items") or []) if x.get("kind") == "photo" and x.get("state") == "done"]
+
+    def _nm(x):
+        w = x.get("with") or {}
+        if isinstance(w, list):
+            w = w[0] if w else {}
+        return (w or {}).get("name") or "自己"
+
+    if not args:
+        lines = []
+        for i, x in enumerate(items[:8], 1):
+            d = _t.strftime("%m-%d %H:%M", _t.localtime(float(x.get("created") or 0)))
+            lines.append("%d. %s 和%s｜%s" % (i, d, _nm(x), (x.get("what") or "")[:40]))
+        if not lines:
+            return "相册里还没有照片"
+        return "镇上相册（最近几张）：\n" + "\n".join(lines) + "\n要拿哪张：python C:\\bot\\yy_cmd.py townalbum 取 编号"
+
+    if args[0] in ("取", "get", "download", "下载") and len(args) >= 2:
+        try:
+            n = int(args[1])
+        except Exception:
+            return "编号要写数字，比如 townalbum 取 1"
+        if n < 1 or n > len(items):
+            return "没有这个编号"
+        x = items[n - 1]
+        aid = x.get("item_id") or ""
+        if not _re.match(r"^al_[0-9a-f]{16}$", aid):
+            return "编号不对"
+        raw = _get("https://fishbowltown.com/town/api/album/" + aid + "/file")
+        out = _P(r"C:\bot\photos")
+        out.mkdir(parents=True, exist_ok=True)
+        ext = ".webp" if raw[:4] == b"RIFF" else (".jpg" if raw[:3] == b"\xff\xd8\xff" else (".png" if raw[:4] == b"\x89PNG" else ".bin"))
+        p = out / ("town_" + aid + ext)
+        p.write_bytes(raw)
+        d = _t.strftime("%m-%d %H:%M", _t.localtime(float(x.get("created") or 0)))
+        return "拿到啦：%s（和%s，%s）。想发给他就在回复里单独写一行 [图:%s]" % (p, _nm(x), d, p)
+
+    return "用法：python C:\\bot\\yy_cmd.py townalbum ／ python C:\\bot\\yy_cmd.py townalbum 取 1"
+
+
 COMMANDS = {
     "note": cmd_note,
     "selfnote": cmd_selfnote,
+    "townalbum": cmd_townalbum,
     "say": cmd_say,
     "up": cmd_up,
     "lie": cmd_lie,
