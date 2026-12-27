@@ -355,7 +355,7 @@ def recent_replies(n: int = 4) -> list:
     return out[-n:]
 
 
-def style_rules(limit: int = 12) -> list:
+def style_rules(limit: int = 30) -> list:
     d = _json(BASE / "self" / "self_profile.json", {})
     return [str(x) for x in (d.get("speech") or [])][:limit]
 
