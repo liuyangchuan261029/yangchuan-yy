@@ -36,7 +36,7 @@ def pages(port: int) -> int:
 
 
 def start_qzone() -> None:
-    subprocess.Popen(["schtasks", "/run", "/tn", "QzEdge"], capture_output=True)
+    subprocess.Popen(["schtasks", "/run", "/tn", "QzEdge"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     log("9335 掉了，已拉起")
 
 
@@ -44,12 +44,12 @@ def start_douyin() -> None:
     subprocess.Popen([
         EDGE, "--remote-debugging-port=9334", "--remote-allow-origins=*",
         "--user-data-dir=C:\\bot\\dy_edge", "https://www.douyin.com/chat",
-    ], capture_output=True)
+    ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     log("9334 掉了，已拉起")
 
 
 def start_tieba() -> None:
-    subprocess.Popen(["schtasks", "/run", "/tn", "TbEdge"], capture_output=True)
+    subprocess.Popen(["schtasks", "/run", "/tn", "TbEdge"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     log("9336 不在，拉起来了")
 
 
