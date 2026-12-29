@@ -60,7 +60,7 @@ def draw(prompt: str, size: str = "1024x1024", negative: str = "") -> Path | Non
     ART.mkdir(parents=True, exist_ok=True)
     body = {
         "model": MODEL,
-        "prompt": (prompt if prompt.strip().startswith("self:") else (STYLE + ", " + str(prompt)))[:400].replace("self:", ""),
+        "prompt": (str(prompt).strip() if str(prompt).strip().startswith("self:") else (str(prompt).strip() + ", " + STYLE))[:400].replace("self:", ""),
         "image_size": size,
         "batch_size": 1,
         "num_inference_steps": 28,

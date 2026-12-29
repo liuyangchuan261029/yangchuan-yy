@@ -96,11 +96,32 @@ def check() -> str:
     except Exception:
         pass
     try:
+        import datetime as _dt
+        import re as _re
+
+        now = _dt.datetime.now()
+
+        def _is_fresh(l: str) -> bool:
+            m = _re.match(r"\[(\d{2}-\d{2} \d{2}:\d{2}:\d{2})\]", l)
+            if not m:
+                return False
+            try:
+                t = _dt.datetime.strptime(f"{now.year}-{m.group(1)}", "%Y-%m-%d %H:%M:%S")
+            except Exception:
+                return False
+            return 0 <= (now - t).total_seconds() <= 7200
+
         log = (BOT / "yy.log").read_text(encoding="utf-8", errors="ignore").splitlines()[-200:]
         errs = [l for l in log if any(k in l for k in ("异常", "失败", "Traceback", "会话坏了", "连接断开", "空回复"))]
-        lines.append("最近日志：" + (f"{len(errs)} 条不对劲" if errs else "没有错"))
-        if errs:
-            lines.append("最后一条：" + errs[-1][:60])
+        fresh = [l for l in errs if _is_fresh(l)]
+        if fresh:
+            lines.append(f"最近日志：{len(fresh)} 条不对劲")
+        elif errs:
+            lines.append(f"最近日志：两小时内没有，早些有 {len(errs)} 条旧的")
+        else:
+            lines.append("最近日志：没有错")
+        if fresh:
+            lines.append("最后一条：" + fresh[-1][:60])
     except Exception:
         pass
     return "\n".join(lines)
