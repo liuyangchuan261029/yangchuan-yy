@@ -751,6 +751,12 @@ async def _handle_one(event: dict) -> None:
 
     if T.sleeping_left() > 0 or T.nap_left() > 0:
         # 睡着时：私聊回一句极短的（半小时最多一次），群里不出声
+        # 他回的只是“晚安/好梦”，就不要再补一句（睡前已经说过晚安了）
+        if kind == "private" and len(text) <= 12 and any(
+            k in text for k in ("晚安", "好梦", "早点睡", "睡吧", "睡啦")
+        ):
+            log("睡着，晚安就不回了：" + text[:20])
+            return
         if kind == "private" and (time.time() - _last_sleep_line[0]) > 30 * 60:
             _last_sleep_line[0] = time.time()
             _sline = ""
